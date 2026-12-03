@@ -1,8 +1,9 @@
 :root{
-  --navy:#283E51; --acero:#74828E; --gmedio:#A9B2B9; --gclaro:#D8DFE4; --blanco:#FFFFFF;
-  --bg:#F4F6F8; --surface:#FFFFFF; --ink:#1E2B37; --muted:#5F6B76; --line:#E3E8EC; --grid:#EDF1F4;
-  --s-prom:#283E51; --s-med:#74828E;
-  --g-res:#283E51; --g-ter:#74828E; --g-com:#A9B2B9;
+  /* Identidad visual Urbana Solutions */
+  --navy:#2E4152; --acero:#64748B; --gmedio:#C7C9CB; --gclaro:#E2E4E6; --blanco:#FFFFFF;
+  --bg:#F8FAFC; --surface:#FFFFFF; --ink:#1E293B; --muted:#64748B; --line:#E2E4E6; --grid:#EEF0F2;
+  --s-prom:#2E4152; --s-med:#95A5A6;
+  --g-res:#2E4152; --g-ter:#3D7A8A; --g-com:#D49A3A;
   --f-tit:"Montserrat",system-ui,sans-serif; --f-txt:"Open Sans",system-ui,sans-serif;
 }
 *{box-sizing:border-box}
@@ -12,7 +13,7 @@ a{color:var(--navy)}
 .top{background:var(--navy);color:var(--blanco)}
 .top .bar{display:flex;align-items:center;gap:24px;padding:10px 24px;max-width:1440px;margin:0 auto}
 .brand{display:flex;align-items:center;gap:10px;min-width:0}
-.brand img{height:40px;width:40px;background:var(--blanco);border-radius:6px;padding:2px}
+.brand img{height:44px;width:44px;background:rgba(226,228,230,.82);border-radius:8px;padding:2px}
 .brand b{font-family:var(--f-tit);font-weight:700;letter-spacing:.14em;font-size:15px;text-transform:uppercase;display:block}
 .brand span{font-size:12px;color:var(--gclaro)}
 nav.tabs{display:flex;gap:2px;margin-left:auto;flex-wrap:wrap}
@@ -61,7 +62,9 @@ th.n,td.n{text-align:right}
 td{padding:5px 8px;border-bottom:1px solid var(--grid)}
 td.n{white-space:nowrap}
 tfoot td{position:sticky;bottom:0;background:var(--surface);font-weight:700;border-top:1.5px solid var(--navy)}
-tr:hover td{background:#F5F7F9}
+tbody tr{cursor:pointer}
+tr:hover td{background:#F1F3F5}
+tr.sel td{background:#E2E4E6;font-weight:600}
 .pie{color:var(--muted);font-size:12px;margin-top:18px}
 .vacio{color:var(--muted);padding:30px;text-align:center}
 #tip{position:fixed;pointer-events:none;background:var(--surface);color:var(--ink);border:1px solid var(--line);box-shadow:0 4px 14px rgba(40,62,81,.16);border-radius:8px;padding:8px 10px;font-size:12px;z-index:3000;display:none;max-width:260px}

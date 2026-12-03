@@ -24,6 +24,7 @@ p["clase"] = np.where(p.grupo == "terreno",
                       pd.cut(st, [0, 300, 1000, 10000, np.inf], labels=["T1 Lote habitacional", "T2 Lote mediano", "T3 Predio", "T4 Macrolote"]).astype(str),
                       None)
 p["m2"] = p.superficie_ref_m2.astype(float)
+p.loc[p.tipo_propiedad == "casa con uso de suelo", "tipo_propiedad"] = "casa"   # se cuenta como casa
 p["colonia"] = p.colonia.fillna("").str.strip().str.title().replace("", "Sin colonia")
 p["h3"] = [h3.latlng_to_cell(a, b, 8) for a, b in zip(p.latitud.astype(float), p.longitud.astype(float))]
 cols = ["operacion", "grupo", "tipo_propiedad", "mun_inegi", "colonia", "precio", "precio_m2", "m2", "segmento", "clase", "h3"]

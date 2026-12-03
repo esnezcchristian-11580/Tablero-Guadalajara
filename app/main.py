@@ -29,6 +29,8 @@ with gzip.open(RAIZ / "datos" / "anuncios_zmg.json.gz", "rt", encoding="utf-8") 
     _J = json.load(f)
 META = _J["meta"]
 DF = pd.DataFrame(_J["a"])
+# "Casa con uso de suelo" se cuenta como casa (decisión 03/12/2026: son pocas y no forman un submercado propio)
+DF.loc[DF.tipo_propiedad == "casa con uso de suelo", "tipo_propiedad"] = "casa"
 with gzip.open(RAIZ / "datos" / "base_zmg.json.gz", "rt", encoding="utf-8") as f:
     BASE = json.load(f)
 
@@ -206,7 +208,7 @@ def resumen(req: Request, op: str = "venta"):
 
 
 @app.get("/api/vista/{grupo}")
-def vista(grupo: str, req: Request, op: str = "venta", mun: str = "", tipo: str = "", cat: str = ""):
+def vista(grupo: str, req: Request, op: str = "venta", mun: str = "", tipo: str = "", cat: str = "", col: str = ""):
     _guard(req)
     if grupo not in GRUPOS:
         raise HTTPException(404, "Vista no disponible.")
@@ -223,7 +225,14 @@ def vista(grupo: str, req: Request, op: str = "venta", mun: str = "", tipo: str 
     if col_cat and _lista(cat):
         d = d[d[col_cat].isin(_lista(cat))]
     cols = _colonias(d)
-    return {"opciones": opciones, "kpi": _stats(d), "colonias_n": len(cols),
+    sel, d_kpi = None, d
+    if col and "|" in col:                      # colonia elegida en la tabla: "colonia|municipio"
+        c_, m_ = col.split("|", 1)
+        x = d[(d.colonia == c_) & (d.mun_inegi == m_)]
+        if len(x):
+            sel, d_kpi = {"colonia": c_, "mun": m_,
+                          "hexes": [[[round(a, 5), round(o, 5)] for a, o in h3.cell_to_boundary(c)] for c in x.h3.unique()]}, x
+    return {"opciones": opciones, "kpi": _stats(d_kpi), "colonias_n": len(cols), "seleccion": sel,
             "por_mun": _por(d, "mun_inegi"), "por_tipo": _por(d, "tipo_propiedad"),
             "por_cat": _por(d, col_cat, ORDEN_CAT[grupo]) if col_cat else [],
             "histograma": _histograma(d),

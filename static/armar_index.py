@@ -13,7 +13,7 @@ html = f"""<!DOCTYPE html>
 <style>{(D / "app.css").read_text(encoding="utf-8")}</style></head>
 <body>
 <header class="top"><div class="bar">
-  <div class="brand"><img src="{logo}" alt="Urbana Solutions"><div><b>Urbana Solutions</b><span>Tablero de oferta inmobiliaria · ZM Guadalajara</span></div></div>
+  <div class="brand"><img src="{logo}" alt="Urbana Solutions"><div><b>Urbana Solutions</b><span>Zona Metropolitana de Guadalajara</span></div></div>
   <nav class="tabs" id="tabs" aria-label="Páginas"></nav>
 </div></header>
 <main id="contenido"><p class="vacio">Cargando…</p></main>

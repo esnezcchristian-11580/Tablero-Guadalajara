@@ -6,7 +6,7 @@ const n1 = new Intl.NumberFormat("es-MX", { maximumFractionDigits: 1, minimumFra
 const n2 = new Intl.NumberFormat("es-MX", { maximumFractionDigits: 2, minimumFractionDigits: 2 });
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const m2f = v => v == null ? "—" : "$" + nf.format(Math.round(v));                       // $/m²
-const mill = v => v == null ? "—" : (v >= 1e6 ? "$" + n2.format(v / 1e6) + " mill." : "$" + nf.format(Math.round(v / 1000)) + " mil");
+const mill = v => v == null ? "—" : (v >= 1e6 ? "$" + n2.format(v / 1e6) + " millones" : "$" + nf.format(Math.round(v / 1000)) + " mil");
 const supf = v => v == null ? "—" : nf.format(Math.round(v));
 const corto = v => v >= 1e6 ? n1.format(v / 1e6).replace(/\.0$/, "") + " mill." : v >= 1000 ? nf.format(v / 1000) + " mil" : nf.format(v);
 const cap = s => String(s).charAt(0).toUpperCase() + String(s).slice(1);
@@ -21,7 +21,7 @@ const PAGINAS = {
 };
 const F = {};   // filtros por grupo
 for (const g of ["residencial", "terreno", "comind"]) F[g] = { mun: new Set(), tipo: new Set(), cat: new Set() };
-let S = { p: "resumen", op: "venta", meta: null, base: null };
+let S = { p: "resumen", op: "venta", meta: null, base: null, col: null };   // col: "colonia|municipio" elegida en la tabla
 try { const p = localStorage.getItem("tg-p"); if (PAGINAS[p]) S.p = p; } catch (e) {}
 
 async function api(path) {
@@ -114,12 +114,13 @@ function histograma(h) {
   return s + `<line x1="${L}" x2="${W - 8}" y1="${H - B}" y2="${H - B}" stroke="var(--acero)"/><text x="${(W + L) / 2}" y="${H - 6}" font-size="11" text-anchor="middle" fill="var(--muted)">$/m² (inicio de cada intervalo de $${nf.format(h.ancho)})</text></svg>`;
 }
 
-const TONOS = ["#283E51", "#74828E", "#A9B2B9", "#4E6475"];   // paleta Urbana; del 4.º tipo en adelante: un tono intermedio
+// Paleta de visualización Urbana Solutions, en orden estricto; el 7.º (gris) es la categoría residual "Otros"
+const TONOS = ["#2E4152", "#3D7A8A", "#D49A3A", "#C06C5C", "#6B8E78", "#7D6B8A", "#95A5A6"];
 function dispersion(pts) {
   if (!pts.length) return `<div class="vacio">Sin anuncios con estos filtros.</div>`;
   const cnt = {}; pts.forEach(p => cnt[p[2]] = (cnt[p[2]] || 0) + 1);
   const tipos = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]);
-  const col = Object.fromEntries(tipos.map((t, i) => [t, i < 3 ? TONOS[i] : TONOS[3]]));
+  const col = Object.fromEntries(tipos.map((t, i) => [t, i < 6 ? TONOS[i] : TONOS[6]]));
   const W = 560, H = 270, L = 84, B = 36, Tp = 10, R = 16;
   const q = (arr, p) => { const s = [...arr].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(p * (s.length - 1)))]; };
   const xmax = q(pts.map(p => p[0]), 0.99) * 1.05, ymax = q(pts.map(p => p[1]), 0.99) * 1.05;
@@ -130,11 +131,11 @@ function dispersion(pts) {
   ty.forEach(t => s += `<line x1="${L}" x2="${W - R}" y1="${sy(t)}" y2="${sy(t)}" stroke="var(--grid)"/><text x="${L - 8}" y="${sy(t) + 4}" font-size="11" text-anchor="end" fill="var(--muted)">$${corto(t)}</text>`);
   [...pts].sort((a, b) => tipos.indexOf(b[2]) - tipos.indexOf(a[2])).forEach(p => {
     const fuera = p[0] > XM || p[1] > YM;
-    s += `<g ${T(mill(p[1]), `${cap(p[2])}\n${nf.format(p[0])} m² · ${m2f(p[1] / p[0])}/m²${fuera ? "\n(fuera de escala: se dibuja en el borde)" : ""}`)}><circle cx="${sx(p[0])}" cy="${sy(p[1])}" r="9" fill="transparent"/><circle cx="${sx(p[0])}" cy="${sy(p[1])}" r="4" fill="${col[p[2]]}" fill-opacity=".85" stroke="var(--surface)" stroke-width="1.5"/></g>`;
+    s += `<g ${T(mill(p[1]), `${cap(p[2])}\n${nf.format(p[0])} m² · ${m2f(p[1] / p[0])}/m²${fuera ? "\n(fuera de escala: se dibuja en el borde)" : ""}`)}><circle cx="${sx(p[0])}" cy="${sy(p[1])}" r="9" fill="transparent"/><circle cx="${sx(p[0])}" cy="${sy(p[1])}" r="4" fill="${col[p[2]]}" fill-opacity=".8" stroke="var(--surface)" stroke-width="1.5"/></g>`;
   });
   s += `<text x="${(W + L) / 2}" y="${H - 4}" font-size="11" text-anchor="middle" fill="var(--muted)">m² (los valores por encima del percentil 99 se dibujan en el borde)</text></svg>`;
-  const otros = tipos.slice(3), ley = tipos.slice(0, 3).map(t => `<span><i class="pt" style="background:${col[t]}"></i>${esc(cap(t))} (${cnt[t]})</span>`);
-  if (otros.length) ley.push(`<span><i class="pt" style="background:${TONOS[3]}"></i>Otros: ${esc(otros.map(cap).join(", "))} (${otros.reduce((x, t) => x + cnt[t], 0)})</span>`);
+  const otros = tipos.slice(6), ley = tipos.slice(0, 6).map(t => `<span><i class="pt" style="background:${col[t]}"></i>${esc(cap(t))} (${cnt[t]})</span>`);
+  if (otros.length) ley.push(`<span><i class="pt" style="background:${TONOS[6]}"></i>Otros (${otros.reduce((x, t) => x + cnt[t], 0)})</span>`);
   return s + `<div class="leyenda">${ley.join("")}</div>`;
 }
 
@@ -157,24 +158,27 @@ function composicion(comp) {
 
 // ---------------------------------------------------------------- mapa de hexágonos
 let mapa = null;
-function dibujarMapa(id, hexes, titulo) {
+function dibujarMapa(id, hexes, titulo, sel) {
   if (mapa) { mapa.remove(); mapa = null; }
   const el = document.getElementById(id); if (!el || !S.base) return;
   mapa = L.map(el, { preferCanvas: true, zoomSnap: 0.5, minZoom: 9, attributionControl: true });
   mapa.attributionControl.setPrefix("").addAttribution("© OpenStreetMap contributors · INEGI 2020 · Hexágonos H3 res. 8 (~0.7 km²)");
   const B = S.base, dec = decodePolyline, r = L.canvas({ padding: 0.3 });
-  B.mancha.forEach(x => L.polygon(x.map(dec), { renderer: r, stroke: false, fillColor: "#E3E8EC", fillOpacity: 1, interactive: false }).addTo(mapa));
-  B.vias_primarias.forEach(x => L.polyline(dec(x), { renderer: r, color: "#A9B2B9", weight: 1.2, interactive: false }).addTo(mapa));
-  B.municipios.forEach(x => L.polyline(dec(x), { renderer: r, color: "#74828E", weight: 1, dashArray: "4 4", interactive: false }).addTo(mapa));
-  B.limite.forEach(x => L.polygon(x.map(dec), { renderer: r, color: "#283E51", weight: 1.6, fill: false, interactive: false }).addTo(mapa));
+  B.mancha.forEach(x => L.polygon(x.map(dec), { renderer: r, stroke: false, fillColor: "#E9ECEE", fillOpacity: 1, interactive: false }).addTo(mapa));
+  B.vias_primarias.forEach(x => L.polyline(dec(x), { renderer: r, color: "#C7C9CB", weight: 1.2, interactive: false }).addTo(mapa));
+  B.municipios.forEach(x => L.polyline(dec(x), { renderer: r, color: "#64748B", weight: 1, dashArray: "4 4", interactive: false }).addTo(mapa));
+  B.limite.forEach(x => L.polygon(x.map(dec), { renderer: r, color: "#2E4152", weight: 1.6, fill: false, interactive: false }).addTo(mapa));
   const v = hexes.map(h => h.med).sort((a, b) => a - b), q = p => v[Math.floor(p * (v.length - 1))];
   const cortes = v.length ? [q(.2), q(.4), q(.6), q(.8)] : [];
-  const RAMPA = ["#D8DFE4", "#A9B2B9", "#74828E", "#4E6475", "#283E51"];
+  const RAMPA = ["#E2E4E6", "#B3BCC5", "#8494A3", "#566A7C", "#2E4152"];   // un solo tono (Azul Pizarra), de claro a oscuro
   const clase = m => cortes.filter(c => m > c).length;
   hexes.forEach(h => L.polygon(h.b, { renderer: r, color: "#fff", weight: 0.6, fillColor: RAMPA[clase(h.med)], fillOpacity: 0.85 })
     .bindTooltip(`<b>${m2f(h.med)}/m²</b> mediana<br>${h.n} anuncios`, { sticky: true }).addTo(mapa));
   B.municipios_etiquetas.forEach(([a, o, n]) => L.tooltip({ permanent: true, direction: "center", className: "lbl-mun", interactive: false }).setLatLng([a, o]).setContent(esc(n)).addTo(mapa));
-  const b = B.bbox; mapa.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: [8, 8] });
+  if (sel && sel.hexes.length) {
+    const g = L.featureGroup(sel.hexes.map(h => L.polygon(h, { renderer: r, color: "#D49A3A", weight: 2.5, fill: false, interactive: false }))).addTo(mapa);
+    mapa.fitBounds(g.getBounds(), { padding: [60, 60], maxZoom: 14 });
+  } else { const b = B.bbox; mapa.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: [8, 8] }); }
   if (v.length) {
     const ley = L.control({ position: "bottomleft" });
     ley.onAdd = () => { const d = L.DomUtil.create("div", "leg-mapa"); const lim = [v[0], ...cortes, v[v.length - 1]];
@@ -197,8 +201,8 @@ function slicer(nombre, clave, opciones, sel) {
 }
 const kpi = (t, v, s) => `<div class="kpi"><h3>${t}</h3><div class="box"><div><span class="v">${v}</span>${s ? `<span class="s">${s}</span>` : ""}</div></div></div>`;
 const kpi2 = (t, a, b) => `<div class="kpi"><h3>${t}</h3><div class="box dos"><div><span class="v">${a}</span><span class="s">promedio</span></div><div><span class="v">${b}</span><span class="s">mediana</span></div></div></div>`;
-const encabezado = (pg, filtros) => `<div class="head"><div class="tt"><h1>${esc(pg.titulo)}</h1><p>${esc(pg.sub)} · ${fechaTxt()}</p></div><div class="filtros">${filtros}</div></div>`;
-const pie = `<p class="pie">Precios de oferta, no de cierre · outliers por Tukey (Q3 + 1.5 × IQR) · fotografía de visibilidad en portales, no del mercado total.</p>`;
+const encabezado = (pg, filtros) => `<div class="head"><div class="tt"><h1>${esc(pg.titulo)}</h1><p>${esc(pg.sub)}</p></div><div class="filtros">${filtros}</div></div>`;
+const pie = `<p class="pie">Precios de oferta · outliers por Tukey · Urbana Solutions</p>`;
 
 async function pintar() {
   const pg = PAGINAS[S.p], cont = $("#contenido");
@@ -216,13 +220,15 @@ async function pintar() {
       <div class="card"><h2>Composición de la oferta por municipio</h2><p class="sub">Anuncios en ${S.op} por grupo</p>${composicion(r.composicion)}</div></div>${pie}`;
     bindComun(); dibujarMapa("mapa", r.hexes, "Mediana $/m²"); return;
   }
-  const f = F[pg.grupo], q = new URLSearchParams({ op: S.op, mun: [...f.mun].join("|"), tipo: [...f.tipo].join("|"), cat: [...f.cat].join("|") });
+  const f = F[pg.grupo], q = new URLSearchParams({ op: S.op, mun: [...f.mun].join("|"), tipo: [...f.tipo].join("|"), cat: [...f.cat].join("|"), col: S.p === "colonias" && S.col ? S.col : "" });
   const r = await api(`/api/vista/${pg.grupo}?` + q), k = r.kpi, o = r.opciones;
   const filtros = segOp() + slicer("Municipio", "mun", o.municipios, f.mun) + slicer("Tipo", "tipo", o.tipos.map(cap), new Set([...f.tipo].map(cap))) + (pg.cat ? slicer(pg.cat, "cat", o.categorias, f.cat) : "");
-  const kpis = `<div class="kpis">${S.p === "colonias" ? kpi("Colonias", nf.format(r.colonias_n), "con 3 anuncios o más") : kpi("Anuncios", nf.format(k.n))}${kpi("Promedio por m²", m2f(k.prom_m2))}${kpi("Mediana por m²", m2f(k.med_m2))}${kpi2("Tamaño m²", supf(k.prom_sup), supf(k.med_sup))}${kpi("Precio mediano", mill(k.med_precio))}${kpi("Rango P25–P75", k.n ? `${m2f(k.p25_m2)} – ${m2f(k.p75_m2)}` : "—", "$/m²")}</div>`;
+  const kpis = `<div class="kpis">${S.p === "colonias" ? (r.seleccion ? kpi("Colonia", esc(r.seleccion.colonia), `${esc(r.seleccion.mun)} · ${nf.format(k.n)} anuncios`) : kpi("Colonias", nf.format(r.colonias_n), "con 3 anuncios o más")) : kpi("Anuncios", nf.format(k.n))}${kpi("Promedio por m²", m2f(k.prom_m2))}${kpi("Mediana por m²", m2f(k.med_m2))}${kpi2("Tamaño m²", supf(k.prom_sup), supf(k.med_sup))}${kpi("Precio mediano", mill(k.med_precio))}${kpi("Rango P25–P75", k.n ? `${m2f(k.p25_m2)} – ${m2f(k.p75_m2)}` : "—", "$/m²")}</div>`;
   if (S.p === "colonias") {
-    cont.innerHTML = encabezado(pg, filtros) + kpis + `<div class="grid g12"><div class="card"><h2>Colonias</h2><p class="sub">Colonias con 3 anuncios o más; clic en un encabezado para ordenar</p>${tablaColonias(r)}</div><div class="card"><h2>Mediana $/m² por zona</h2><p class="sub">Con los filtros elegidos</p><div id="mapa" class="mapa" style="height:500px"></div></div></div>` + pie;
-    bindComun(); bindTabla(r); dibujarMapa("mapa", r.hexes, "Mediana $/m²"); return;
+    cont.innerHTML = encabezado(pg, filtros) + kpis + `<div class="grid g12"><div class="card"><h2>Colonias</h2><p class="sub">${r.seleccion ? `Mostrando ${esc(r.seleccion.colonia)} · <a href="#" id="quitaCol">ver todas las colonias</a>` : "Clic en una colonia para filtrar; clic en un encabezado para ordenar"}</p>${tablaColonias(r)}</div><div class="card"><h2>Mediana $/m² por zona</h2><p class="sub">Con los filtros elegidos</p><div id="mapa" class="mapa" style="height:500px"></div></div></div>` + pie;
+    bindComun(); bindTabla(r); dibujarMapa("mapa", r.hexes, "Mediana $/m²", r.seleccion);
+    const qc = $("#quitaCol"); if (qc) qc.addEventListener("click", ev => { ev.preventDefault(); S.col = null; recargar(); });
+    return;
   }
   const sup = pg.grupo === "terreno" ? "Superficie de terreno vs precio" : pg.grupo === "residencial" ? "Superficie construida vs precio" : "Superficie vs precio";
   cont.innerHTML = encabezado(pg, filtros) + kpis +
@@ -241,14 +247,17 @@ function bindTabla(r) {
   let orden = { c: "med", d: -1 };
   const llenar = () => {
     const filas = [...r.colonias].sort((a, b) => orden.c === "colonia" ? orden.d * a.colonia.localeCompare(b.colonia, "es") : orden.d * (a[orden.c] - b[orden.c]));
-    $("#tb-col").innerHTML = filas.map(c => `<tr><td>${esc(c.colonia)} · ${esc(c.mun)}</td><td class="n">${c.n}</td><td class="n">${m2f(c.prom)}</td><td class="n">${m2f(c.med)}</td><td class="n">${m2f(c.p25)} – ${m2f(c.p75)}</td></tr>`).join("") || `<tr><td colspan="5" class="vacio">Sin colonias con 3 anuncios o más.</td></tr>`;
+    $("#tb-col").innerHTML = filas.map(c => `<tr data-col="${esc(c.colonia + "|" + c.mun)}" class="${S.col === c.colonia + "|" + c.mun ? "sel" : ""}" tabindex="0"><td>${esc(c.colonia)} · ${esc(c.mun)}</td><td class="n">${c.n}</td><td class="n">${m2f(c.prom)}</td><td class="n">${m2f(c.med)}</td><td class="n">${m2f(c.p25)} – ${m2f(c.p75)}</td></tr>`).join("") || `<tr><td colspan="5" class="vacio">Sin colonias con 3 anuncios o más.</td></tr>`;
     document.querySelectorAll("th[data-c]").forEach(th => th.textContent = th.textContent.replace(/ [▾▴]$/, "") + (th.dataset.c === orden.c ? (orden.d < 0 ? " ▾" : " ▴") : ""));
   };
   document.querySelectorAll("th[data-c]").forEach(th => th.addEventListener("click", () => { const c = th.dataset.c; orden = { c, d: orden.c === c ? -orden.d : (c === "colonia" ? 1 : -1) }; llenar(); }));
   llenar();
+  const elegir = tr => { S.col = S.col === tr.dataset.col ? null : tr.dataset.col; recargar(); };   // segundo clic: quita el filtro
+  $("#tb-col").addEventListener("click", ev => { const tr = ev.target.closest("tr[data-col]"); if (tr) elegir(tr); });
+  $("#tb-col").addEventListener("keydown", ev => { const tr = ev.target.closest("tr[data-col]"); if (tr && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); elegir(tr); } });
 }
 function bindComun() {
-  document.querySelectorAll("[data-op]").forEach(b => b.addEventListener("click", () => { S.op = b.dataset.op; for (const g in F) for (const k in F[g]) F[g][k].clear(); recargar(); }));
+  document.querySelectorAll("[data-op]").forEach(b => b.addEventListener("click", () => { S.op = b.dataset.op; S.col = null; for (const g in F) for (const k in F[g]) F[g][k].clear(); recargar(); }));
   const pg = PAGINAS[S.p]; if (!pg.grupo) return;
   document.querySelectorAll("[data-f]").forEach(b => b.addEventListener("click", () => {
     const set = F[pg.grupo][b.dataset.f], v = b.dataset.f === "tipo" ? b.dataset.o.toLowerCase() : b.dataset.o;
