@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 262 200" role="img" aria-label="Urbana Solutions">
+  <g fill="none">
+    <g transform="translate(26 0)">
+      <path d="M206 62 A40 40 0 1 0 166 102 A40 40 0 1 1 126 142" stroke="#9AA6B2" stroke-width="30"/>
+      <path d="M206 62 A40 40 0 1 0 166 102 A40 40 0 1 1 126 142" stroke="#2E4152" stroke-width="3" stroke-dasharray="9 7"/>
+    </g>
+    <path d="M52 14 V118 A44 44 0 0 0 140 118 V14" stroke="#FFFFFF" stroke-width="34"/>
+    <path d="M52 20 V118 A44 44 0 0 0 140 118 V20" stroke="#2E4152" stroke-width="3" stroke-dasharray="9 7"/>
+  </g>
+</svg>

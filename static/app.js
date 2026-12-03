@@ -111,7 +111,7 @@ function histograma(h) {
     if (b) s += barV(x, H - B, bw, sy(b.n), "var(--navy)", T(`${b.n} anuncios`, `$${nf.format(desde)} a $${nf.format(desde + h.ancho)} por m²`));
     if (i % etq === 0) s += `<text x="${x + bw / 2}" y="${H - B + 16}" font-size="10.5" text-anchor="middle" fill="var(--muted)">${corto(desde)}</text>`;
   }
-  return s + `<line x1="${L}" x2="${W - 8}" y1="${H - B}" y2="${H - B}" stroke="var(--acero)"/><text x="${(W + L) / 2}" y="${H - 6}" font-size="11" text-anchor="middle" fill="var(--muted)">$/m² (inicio de cada intervalo de $${nf.format(h.ancho)})</text></svg>`;
+  return s + `<line x1="${L}" x2="${W - 8}" y1="${H - B}" y2="${H - B}" stroke="var(--acero)"/><text x="${(W + L) / 2}" y="${H - 6}" font-size="11" text-anchor="middle" fill="var(--muted)">Precio por m²</text></svg>`;
 }
 
 // Paleta de visualización Urbana Solutions, en orden estricto; el 7.º (gris) es la categoría residual "Otros"
@@ -133,7 +133,7 @@ function dispersion(pts) {
     const fuera = p[0] > XM || p[1] > YM;
     s += `<g ${T(mill(p[1]), `${cap(p[2])}\n${nf.format(p[0])} m² · ${m2f(p[1] / p[0])}/m²${fuera ? "\n(fuera de escala: se dibuja en el borde)" : ""}`)}><circle cx="${sx(p[0])}" cy="${sy(p[1])}" r="9" fill="transparent"/><circle cx="${sx(p[0])}" cy="${sy(p[1])}" r="4" fill="${col[p[2]]}" fill-opacity=".8" stroke="var(--surface)" stroke-width="1.5"/></g>`;
   });
-  s += `<text x="${(W + L) / 2}" y="${H - 4}" font-size="11" text-anchor="middle" fill="var(--muted)">m² (los valores por encima del percentil 99 se dibujan en el borde)</text></svg>`;
+  s += `<text x="${(W + L) / 2}" y="${H - 4}" font-size="11" text-anchor="middle" fill="var(--muted)">Metros cuadrados</text></svg>`;
   const otros = tipos.slice(6), ley = tipos.slice(0, 6).map(t => `<span><i class="pt" style="background:${col[t]}"></i>${esc(cap(t))} (${cnt[t]})</span>`);
   if (otros.length) ley.push(`<span><i class="pt" style="background:${TONOS[6]}"></i>Otros (${otros.reduce((x, t) => x + cnt[t], 0)})</span>`);
   return s + `<div class="leyenda">${ley.join("")}</div>`;
@@ -226,7 +226,7 @@ async function pintar() {
   const filtros = segOp() + slicer("Municipio", "mun", o.municipios, f.mun) + slicer("Tipo", "tipo", o.tipos.map(cap), new Set([...f.tipo].map(cap))) + (pg.cat ? slicer(pg.cat, "cat", o.categorias, f.cat) : "");
   const kpis = `<div class="kpis">${S.p === "colonias" ? (r.seleccion ? kpi("Colonia", esc(r.seleccion.colonia), `${esc(r.seleccion.mun)} · ${nf.format(k.n)} anuncios`, true) : kpi("Colonias", nf.format(r.colonias_n), "con 3 anuncios o más")) : kpi("Anuncios", nf.format(k.n))}${kpi("Promedio por m²", m2f(k.prom_m2))}${kpi("Mediana por m²", m2f(k.med_m2))}${kpi2("Tamaño m²", supf(k.prom_sup), supf(k.med_sup))}${kpi("Precio mediano", mill(k.med_precio))}${kpi("Rango P25–P75", k.n ? `${m2f(k.p25_m2)} – ${m2f(k.p75_m2)}` : "—", "$/m²")}</div>`;
   if (S.p === "colonias") {
-    cont.innerHTML = encabezado(pg, filtros) + kpis + `<div class="grid g12"><div class="card"><h2>Colonias</h2><p class="sub">${r.seleccion ? `Mostrando ${esc(r.seleccion.colonia)} · <a href="#" id="quitaCol">ver todas las colonias</a>` : "Clic en una colonia para filtrar; clic en un encabezado para ordenar"}</p>${tablaColonias(r)}</div><div class="card"><h2>Mediana $/m² por zona</h2><p class="sub">Con los filtros elegidos</p><div id="mapa" class="mapa" style="height:500px"></div>${notaHex}</div></div>` + pie;
+    cont.innerHTML = encabezado(pg, filtros) + kpis + `<div class="grid g12"><div class="card"><h2>Colonias</h2>${r.seleccion ? `<p class="sub">Mostrando ${esc(r.seleccion.colonia)} · <a href="#" id="quitaCol">ver todas las colonias</a></p>` : ""}${tablaColonias(r)}</div><div class="card"><h2>Mediana $/m² por zona</h2><div id="mapa" class="mapa" style="height:500px"></div>${notaHex}</div></div>` + pie;
     bindComun(); bindTabla(r); dibujarMapa("mapa", r.hexes, "Mediana $/m²", r.seleccion);
     const qc = $("#quitaCol"); if (qc) qc.addEventListener("click", ev => { ev.preventDefault(); S.col = null; recargar(); });
     return;
@@ -235,8 +235,8 @@ async function pintar() {
   cont.innerHTML = encabezado(pg, filtros) + kpis +
     `<div class="grid ${pg.cat ? "g3" : "g2"}" style="margin-bottom:16px"><div class="card"><h2>Promedio y mediana $/m² por municipio</h2>${graficaPM(r.por_mun, x => x, pg.cat ? 400 : 560)}</div>
      <div class="card"><h2>Por tipo</h2>${graficaPM(r.por_tipo, cap, pg.cat ? 400 : 560)}</div>${pg.cat ? `<div class="card"><h2>Por ${pg.cat.toLowerCase()}</h2>${graficaPMv(r.por_cat)}</div>` : ""}</div>
-     <div class="grid g2"><div class="card"><h2>Distribución de precio/m²</h2><p class="sub">Número de anuncios por intervalo</p>${histograma(r.histograma)}</div>
-     <div class="card"><h2>${sup}</h2><p class="sub">Cada punto es un anuncio</p>${dispersion(r.dispersion)}</div></div>` + pie;
+     <div class="grid g2"><div class="card"><h2>Distribución de precio/m²</h2>${histograma(r.histograma)}</div>
+     <div class="card"><h2>${sup}</h2>${dispersion(r.dispersion)}</div></div>` + pie;
   bindComun();
 }
 function tablaColonias(r) {
