@@ -1,6 +1,6 @@
 # Tablero de oferta inmobiliaria · ZM Guadalajara · Urbana Solutions
 
-Página web con cinco vistas, réplica del tablero de Power BI de las otras zonas: **Resumen**, **Residencial**,
+Página web con cinco vistas, réplica del tablero de Power BI de las otras zonas: **Resumen**, **Habitacional**,
 **Colonias**, **Terrenos** y **Comercial e industrial**. Filtros de operación (renta/venta), municipio, tipo y
 segmento o clase; tarjetas, barras de promedio y mediana $/m², histograma, dispersión, tabla de colonias y mapa
 de hexágonos con la mediana de $/m².

@@ -14,7 +14,7 @@ const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).
 
 const PAGINAS = {
   resumen: { tab: "Resumen", titulo: "ZM Guadalajara", sub: "Oferta publicada" },
-  residencial: { tab: "Residencial", grupo: "residencial", titulo: "Residencial ¿Cuánto vale y por qué?", sub: "Casa, casa en condominio y departamentos", cat: "Segmento" },
+  residencial: { tab: "Habitacional", grupo: "residencial", titulo: "Habitacional ¿Cuánto vale y por qué?", sub: "Casa, casa en condominio y departamentos", cat: "Segmento" },
   colonias: { tab: "Colonias", grupo: "residencial", titulo: "Colonias ¿Cuánto en la zona?", sub: "Casa, casa en condominio y departamentos", cat: "Segmento" },
   terreno: { tab: "Terrenos", grupo: "terreno", titulo: "Terrenos", sub: "Terrenos, terrenos comerciales e industriales", cat: "Clase" },
   comind: { tab: "Comercial e industrial", grupo: "comind", titulo: "Comercial e Industrial", sub: "Locales, bodegas, naves y oficinas" },
@@ -140,7 +140,7 @@ function dispersion(pts) {
 }
 
 function composicion(comp) {
-  const G = [["residencial", "Residencial", "var(--g-res)"], ["terreno", "Terreno", "var(--g-ter)"], ["comind", "Comercial e industrial", "var(--g-com)"]];
+  const G = [["residencial", "Habitacional", "var(--g-res)"], ["terreno", "Terreno", "var(--g-ter)"], ["comind", "Comercial e industrial", "var(--g-com)"]];
   const W = 560, L = 150, R = 12, bh = 22, band = 34, H = comp.length * band + 34, ancho = W - L - R;
   let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Composición de la oferta por municipio">`;
   [0, .5, 1].forEach(t => s += `<line x1="${L + t * ancho}" x2="${L + t * ancho}" y1="4" y2="${H - 24}" stroke="var(--grid)"/><text x="${L + t * ancho}" y="${H - 8}" font-size="11" text-anchor="middle" fill="var(--muted)">${t * 100}%</text>`);
@@ -217,7 +217,7 @@ async function pintar() {
         <div><dt>Promedio $/m²</dt><dd>${m2f(g.prom_m2)}</dd></div><div><dt>Mediana $/m²</dt><dd>${m2f(g.med_m2)}</dd></div>
         <div><dt>Rango P25–P75 $/m²</dt><dd>${m2f(g.p25_m2)} – ${m2f(g.p75_m2)}</dd></div><div><dt>Promedio precio</dt><dd>${mill(g.prom_precio)}</dd></div>
         <div><dt>Mediana precio</dt><dd>${mill(g.med_precio)}</dd></div></dl>` : `<p class="vacio">Sin anuncios en ${S.op}.</p>`}</div>`).join("")}</div>
-      <div class="grid g12"><div class="card"><h2>Mediana $/m² residencial por zona</h2><p class="sub">Casas y departamentos en ${S.op}</p><div id="mapa" class="mapa"></div>${notaHex}</div>
+      <div class="grid g12"><div class="card"><h2>Mediana $/m² habitacional por zona</h2><p class="sub">Casas y departamentos en ${S.op}</p><div id="mapa" class="mapa"></div>${notaHex}</div>
       <div class="card"><h2>Composición de la oferta por municipio</h2><p class="sub">Anuncios en ${S.op} por grupo</p>${composicion(r.composicion)}</div></div>${pie}`;
     bindComun(); dibujarMapa("mapa", r.hexes, "Mediana $/m²"); return;
   }

@@ -34,7 +34,7 @@ DF.loc[DF.tipo_propiedad == "casa con uso de suelo", "tipo_propiedad"] = "casa"
 with gzip.open(RAIZ / "datos" / "base_zmg.json.gz", "rt", encoding="utf-8") as f:
     BASE = json.load(f)
 
-GRUPOS = {"residencial": "Residencial", "terreno": "Terreno", "comind": "Comercial e industrial"}
+GRUPOS = {"residencial": "Habitacional", "terreno": "Terreno", "comind": "Comercial e industrial"}
 ORDEN_CAT = {"residencial": ["Básica", "Media", "Media alta", "Premium"],
              "terreno": ["T1 Lote habitacional", "T2 Lote mediano", "T3 Predio", "T4 Macrolote"]}
 MUNICIPIOS = DF.groupby("mun_inegi").size().sort_values(ascending=False).index.tolist()
