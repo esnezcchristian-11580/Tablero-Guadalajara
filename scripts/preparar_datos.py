@@ -33,7 +33,7 @@ p.loc[p.tipo_propiedad == "casa con uso de suelo", "tipo_propiedad"] = "casa"   
 p["colonia"] = p.colonia.fillna("").str.strip().str.title().replace("", "Sin colonia")
 if "ubic_dudosa" not in p.columns:
     raise SystemExit("La base no trae la verificación de coordenadas: corre limpieza_zm_v2_con_GDL.py (versión 03/12/2026).")
-rep = {"coordenada dudosa para su colonia (marcados)": int(p.ubic_dudosa.sum())}
+rep = {"ubicación para revisión (marcados)": int(p.ubic_dudosa.sum())}
 print("base del tablero:", len(p), rep)
 p["h3"] = [h3.latlng_to_cell(a, b, 8) for a, b in zip(p.latitud.astype(float), p.longitud.astype(float))]
 p["ubic_dudosa"] = p.ubic_dudosa.fillna(0).astype(int)

@@ -202,8 +202,8 @@ function slicer(nombre, clave, opciones, sel) {
 const kpi = (t, v, s, largo) => `<div class="kpi"><h3>${t}</h3><div class="box"><div style="min-width:0;width:100%"><span class="v${largo ? " trunc" : ""}"${largo ? ` title="${v}"` : ""}>${v}</span>${s ? `<span class="s${largo ? " trunc" : ""}">${s}</span>` : ""}</div></div></div>`;
 const kpi2 = (t, a, b) => `<div class="kpi"><h3>${t}</h3><div class="box dos"><div><span class="v">${a}</span><span class="s">promedio</span></div><div><span class="v">${b}</span><span class="s">mediana</span></div></div></div>`;
 const encabezado = (pg, filtros) => `<div class="head"><div class="tt"><h1>${esc(pg.titulo)}</h1><p>${esc(pg.sub)}</p></div><div class="filtros">${filtros}</div></div>`;
-const notaHex = `<p class="nota">Cada hexágono abarca ≈ 0.74 km² y solo aparece si reúne 3 anuncios o más.</p>`;
-const pie = `<p class="pie">Precios de oferta · outliers por Tukey · Urbana Solutions</p>`;
+const notaHex = `<p class="nota">Hexágono de ≈ 0.74 km², 3 anuncios o más</p>`;
+const pie = `<p class="pie">Precios de oferta · Urbana Solutions</p>`;
 
 async function pintar() {
   const pg = PAGINAS[S.p], cont = $("#contenido");
