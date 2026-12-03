@@ -241,18 +241,25 @@ async function pintar() {
 }
 function tablaColonias(r) {
   const t = r.colonias_total;
-  return `<div class="tbl"><table><thead><tr><th data-c="colonia">Colonia · municipio</th><th class="n" data-c="n">n</th><th class="n" data-c="prom">Promedio $/m²</th><th class="n" data-c="med">Mediana $/m² ▾</th><th class="n" data-c="p25">Rango P25–P75</th></tr></thead><tbody id="tb-col"></tbody>
+  return `<div class="busca-col"><input id="buscaCol" type="search" placeholder="Buscar colonia o municipio…" aria-label="Buscar colonia o municipio" value="${esc(busca)}" autocomplete="off"><span id="buscaN" class="busca-n"></span></div><div class="tbl"><table><thead><tr><th data-c="colonia">Colonia · municipio</th><th class="n" data-c="n">n</th><th class="n" data-c="prom">Promedio $/m²</th><th class="n" data-c="med">Mediana $/m² ▾</th><th class="n" data-c="p25">Rango P25–P75</th></tr></thead><tbody id="tb-col"></tbody>
     <tfoot><tr><td>Total</td><td class="n">${nf.format(t.n || 0)}</td><td class="n">${m2f(t.prom_m2)}</td><td class="n">${m2f(t.med_m2)}</td><td class="n">${t.n ? `${m2f(t.p25_m2)} – ${m2f(t.p75_m2)}` : "—"}</td></tr></tfoot></table></div>`;
 }
 let orden = { c: "med", d: -1 };   // se conserva al elegir una colonia o cambiar filtros
+let busca = "";                      // texto del buscador de colonias; se conserva al filtrar
+const normTxt = t => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 function bindTabla(r) {
   const llenar = () => {
-    const filas = [...r.colonias].sort((a, b) => orden.c === "colonia" ? orden.d * a.colonia.localeCompare(b.colonia, "es") : orden.d * (a[orden.c] - b[orden.c]));
-    $("#tb-col").innerHTML = filas.map(c => `<tr data-col="${esc(c.colonia + "|" + c.mun)}" class="${S.col === c.colonia + "|" + c.mun ? "sel" : ""}" tabindex="0"><td>${esc(c.colonia)} · ${esc(c.mun)}</td><td class="n">${c.n}</td><td class="n">${m2f(c.prom)}</td><td class="n">${m2f(c.med)}</td><td class="n">${m2f(c.p25)} – ${m2f(c.p75)}</td></tr>`).join("") || `<tr><td colspan="5" class="vacio">Sin colonias con 3 anuncios o más.</td></tr>`;
+    const q = normTxt(busca.trim());
+    const filas = r.colonias.filter(c => !q || normTxt(c.colonia + " " + c.mun).includes(q)).sort((a, b) => orden.c === "colonia" ? orden.d * a.colonia.localeCompare(b.colonia, "es") : orden.d * (a[orden.c] - b[orden.c]));
+    $("#tb-col").innerHTML = filas.map(c => `<tr data-col="${esc(c.colonia + "|" + c.mun)}" class="${S.col === c.colonia + "|" + c.mun ? "sel" : ""}" tabindex="0"><td>${esc(c.colonia)} · ${esc(c.mun)}</td><td class="n">${c.n}</td><td class="n">${m2f(c.prom)}</td><td class="n">${m2f(c.med)}</td><td class="n">${m2f(c.p25)} – ${m2f(c.p75)}</td></tr>`).join("") || `<tr><td colspan="5" class="vacio">${q ? "Ninguna colonia coincide con la búsqueda." : "Sin colonias con 3 anuncios o más."}</td></tr>`;
+    $("#buscaN").textContent = q ? `${nf.format(filas.length)} de ${nf.format(r.colonias.length)} colonias` : "";
     document.querySelectorAll("th[data-c]").forEach(th => th.textContent = th.textContent.replace(/ [▾▴]$/, "") + (th.dataset.c === orden.c ? (orden.d < 0 ? " ▾" : " ▴") : ""));
   };
   document.querySelectorAll("th[data-c]").forEach(th => th.addEventListener("click", () => { const c = th.dataset.c; orden = { c, d: orden.c === c ? -orden.d : (c === "colonia" ? 1 : -1) }; llenar(); }));
   llenar();
+  const bx = $("#buscaCol");
+  bx.addEventListener("input", () => { busca = bx.value; llenar(); });
+  bx.addEventListener("keydown", ev => { if (ev.key === "Escape") { bx.value = busca = ""; llenar(); } });
   const elegir = tr => { S.col = S.col === tr.dataset.col ? null : tr.dataset.col; recargar(); };   // segundo clic: quita el filtro
   $("#tb-col").addEventListener("click", ev => { const tr = ev.target.closest("tr[data-col]"); if (tr) elegir(tr); });
   $("#tb-col").addEventListener("keydown", ev => { const tr = ev.target.closest("tr[data-col]"); if (tr && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); elegir(tr); } });
