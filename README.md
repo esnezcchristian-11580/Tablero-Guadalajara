@@ -18,6 +18,10 @@ static/app.js, app.css    cliente; static/armar_index.py los une con el logo en 
 ## Reglas de cálculo
 - $/m² con superficie construida; en terrenos, con superficie de terreno.
 - Outliers: valla superior de Tukey (Q3 + 1.5·IQR) por operación × grupo, aplicada en `limpieza_zm_v2`.
+- Depuración adicional del tablero (`scripts/preparar_datos.py`): superficies imposibles, anuncios repetidos
+  (mismo tipo, operación, colonia, precio y m²) y $/m² atípicamente bajo (valla inferior de Tukey sobre el log del $/m²).
+  Con el crudo del 13/11/2026: 2,783 → 2,731 anuncios (11 superficies imposibles, 16 repetidos, 25 $/m² muy bajos).
+- "Casa con uso de suelo" se cuenta como casa.
 - Segmentos residenciales por m² construidos: Básica ≤ 60, Media ≤ 120, Media alta ≤ 250, Premium > 250.
 - Clases de terreno: T1 Lote habitacional ≤ 300 m², T2 Lote mediano ≤ 1,000, T3 Predio ≤ 10,000, T4 Macrolote.
 - Municipio según coordenadas (Marco Geoestadístico INEGI 2020), no según lo que dice el portal.

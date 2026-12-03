@@ -182,7 +182,7 @@ function dibujarMapa(id, hexes, titulo, sel) {
   if (v.length) {
     const ley = L.control({ position: "bottomleft" });
     ley.onAdd = () => { const d = L.DomUtil.create("div", "leg-mapa"); const lim = [v[0], ...cortes, v[v.length - 1]];
-      d.innerHTML = `<b>${esc(titulo)}</b><br>` + RAMPA.map((c, i) => `<i style="background:${c}"></i>${m2f(lim[i])} – ${m2f(lim[i + 1])}`).join("<br>") + `<br><span style="color:#5F6B76">Hexágonos con ${3} anuncios o más</span>`; return d; };
+      d.innerHTML = `<b>${esc(titulo)}</b><br>` + RAMPA.map((c, i) => `<i style="background:${c}"></i>${m2f(lim[i])} – ${m2f(lim[i + 1])}`).join("<br>") ; return d; };
     ley.addTo(mapa);
   }
 }
@@ -199,9 +199,10 @@ function slicer(nombre, clave, opciones, sel) {
   if (!opciones.length) return "";
   return `<div class="slicer" role="group" aria-label="${esc(nombre)}"><div class="lbl">${esc(nombre)}${sel.size ? `<button data-limpia="${clave}">Quitar</button>` : ""}</div>${opciones.map(o => `<button class="op" data-f="${clave}" data-o="${esc(o)}" aria-pressed="${sel.has(o)}">${esc(o)}</button>`).join("")}</div>`;
 }
-const kpi = (t, v, s) => `<div class="kpi"><h3>${t}</h3><div class="box"><div><span class="v">${v}</span>${s ? `<span class="s">${s}</span>` : ""}</div></div></div>`;
+const kpi = (t, v, s, largo) => `<div class="kpi"><h3>${t}</h3><div class="box"><div style="min-width:0;width:100%"><span class="v${largo ? " trunc" : ""}"${largo ? ` title="${v}"` : ""}>${v}</span>${s ? `<span class="s${largo ? " trunc" : ""}">${s}</span>` : ""}</div></div></div>`;
 const kpi2 = (t, a, b) => `<div class="kpi"><h3>${t}</h3><div class="box dos"><div><span class="v">${a}</span><span class="s">promedio</span></div><div><span class="v">${b}</span><span class="s">mediana</span></div></div></div>`;
 const encabezado = (pg, filtros) => `<div class="head"><div class="tt"><h1>${esc(pg.titulo)}</h1><p>${esc(pg.sub)}</p></div><div class="filtros">${filtros}</div></div>`;
+const notaHex = `<p class="nota">Cada hexágono mide unos 530 m por lado (≈ 0.74 km²) y solo aparece si reúne 3 anuncios o más. Su color es la mediana del $/m² de esos anuncios.</p>`;
 const pie = `<p class="pie">Precios de oferta · outliers por Tukey · Urbana Solutions</p>`;
 
 async function pintar() {
@@ -216,16 +217,16 @@ async function pintar() {
         <div><dt>Promedio $/m²</dt><dd>${m2f(g.prom_m2)}</dd></div><div><dt>Mediana $/m²</dt><dd>${m2f(g.med_m2)}</dd></div>
         <div><dt>Rango P25–P75 $/m²</dt><dd>${m2f(g.p25_m2)} – ${m2f(g.p75_m2)}</dd></div><div><dt>Promedio precio</dt><dd>${mill(g.prom_precio)}</dd></div>
         <div><dt>Mediana precio</dt><dd>${mill(g.med_precio)}</dd></div></dl>` : `<p class="vacio">Sin anuncios en ${S.op}.</p>`}</div>`).join("")}</div>
-      <div class="grid g12"><div class="card"><h2>Mediana $/m² residencial por zona</h2><p class="sub">Casas y departamentos en ${S.op}</p><div id="mapa" class="mapa"></div></div>
+      <div class="grid g12"><div class="card"><h2>Mediana $/m² residencial por zona</h2><p class="sub">Casas y departamentos en ${S.op}</p><div id="mapa" class="mapa"></div>${notaHex}</div>
       <div class="card"><h2>Composición de la oferta por municipio</h2><p class="sub">Anuncios en ${S.op} por grupo</p>${composicion(r.composicion)}</div></div>${pie}`;
     bindComun(); dibujarMapa("mapa", r.hexes, "Mediana $/m²"); return;
   }
   const f = F[pg.grupo], q = new URLSearchParams({ op: S.op, mun: [...f.mun].join("|"), tipo: [...f.tipo].join("|"), cat: [...f.cat].join("|"), col: S.p === "colonias" && S.col ? S.col : "" });
   const r = await api(`/api/vista/${pg.grupo}?` + q), k = r.kpi, o = r.opciones;
   const filtros = segOp() + slicer("Municipio", "mun", o.municipios, f.mun) + slicer("Tipo", "tipo", o.tipos.map(cap), new Set([...f.tipo].map(cap))) + (pg.cat ? slicer(pg.cat, "cat", o.categorias, f.cat) : "");
-  const kpis = `<div class="kpis">${S.p === "colonias" ? (r.seleccion ? kpi("Colonia", esc(r.seleccion.colonia), `${esc(r.seleccion.mun)} · ${nf.format(k.n)} anuncios`) : kpi("Colonias", nf.format(r.colonias_n), "con 3 anuncios o más")) : kpi("Anuncios", nf.format(k.n))}${kpi("Promedio por m²", m2f(k.prom_m2))}${kpi("Mediana por m²", m2f(k.med_m2))}${kpi2("Tamaño m²", supf(k.prom_sup), supf(k.med_sup))}${kpi("Precio mediano", mill(k.med_precio))}${kpi("Rango P25–P75", k.n ? `${m2f(k.p25_m2)} – ${m2f(k.p75_m2)}` : "—", "$/m²")}</div>`;
+  const kpis = `<div class="kpis">${S.p === "colonias" ? (r.seleccion ? kpi("Colonia", esc(r.seleccion.colonia), `${esc(r.seleccion.mun)} · ${nf.format(k.n)} anuncios`, true) : kpi("Colonias", nf.format(r.colonias_n), "con 3 anuncios o más")) : kpi("Anuncios", nf.format(k.n))}${kpi("Promedio por m²", m2f(k.prom_m2))}${kpi("Mediana por m²", m2f(k.med_m2))}${kpi2("Tamaño m²", supf(k.prom_sup), supf(k.med_sup))}${kpi("Precio mediano", mill(k.med_precio))}${kpi("Rango P25–P75", k.n ? `${m2f(k.p25_m2)} – ${m2f(k.p75_m2)}` : "—", "$/m²")}</div>`;
   if (S.p === "colonias") {
-    cont.innerHTML = encabezado(pg, filtros) + kpis + `<div class="grid g12"><div class="card"><h2>Colonias</h2><p class="sub">${r.seleccion ? `Mostrando ${esc(r.seleccion.colonia)} · <a href="#" id="quitaCol">ver todas las colonias</a>` : "Clic en una colonia para filtrar; clic en un encabezado para ordenar"}</p>${tablaColonias(r)}</div><div class="card"><h2>Mediana $/m² por zona</h2><p class="sub">Con los filtros elegidos</p><div id="mapa" class="mapa" style="height:500px"></div></div></div>` + pie;
+    cont.innerHTML = encabezado(pg, filtros) + kpis + `<div class="grid g12"><div class="card"><h2>Colonias</h2><p class="sub">${r.seleccion ? `Mostrando ${esc(r.seleccion.colonia)} · <a href="#" id="quitaCol">ver todas las colonias</a>` : "Clic en una colonia para filtrar; clic en un encabezado para ordenar"}</p>${tablaColonias(r)}</div><div class="card"><h2>Mediana $/m² por zona</h2><p class="sub">Con los filtros elegidos</p><div id="mapa" class="mapa" style="height:500px"></div>${notaHex}</div></div>` + pie;
     bindComun(); bindTabla(r); dibujarMapa("mapa", r.hexes, "Mediana $/m²", r.seleccion);
     const qc = $("#quitaCol"); if (qc) qc.addEventListener("click", ev => { ev.preventDefault(); S.col = null; recargar(); });
     return;
@@ -243,8 +244,8 @@ function tablaColonias(r) {
   return `<div class="tbl"><table><thead><tr><th data-c="colonia">Colonia · municipio</th><th class="n" data-c="n">n</th><th class="n" data-c="prom">Promedio $/m²</th><th class="n" data-c="med">Mediana $/m² ▾</th><th class="n" data-c="p25">Rango P25–P75</th></tr></thead><tbody id="tb-col"></tbody>
     <tfoot><tr><td>Total</td><td class="n">${nf.format(t.n || 0)}</td><td class="n">${m2f(t.prom_m2)}</td><td class="n">${m2f(t.med_m2)}</td><td class="n">${t.n ? `${m2f(t.p25_m2)} – ${m2f(t.p75_m2)}` : "—"}</td></tr></tfoot></table></div>`;
 }
+let orden = { c: "med", d: -1 };   // se conserva al elegir una colonia o cambiar filtros
 function bindTabla(r) {
-  let orden = { c: "med", d: -1 };
   const llenar = () => {
     const filas = [...r.colonias].sort((a, b) => orden.c === "colonia" ? orden.d * a.colonia.localeCompare(b.colonia, "es") : orden.d * (a[orden.c] - b[orden.c]));
     $("#tb-col").innerHTML = filas.map(c => `<tr data-col="${esc(c.colonia + "|" + c.mun)}" class="${S.col === c.colonia + "|" + c.mun ? "sel" : ""}" tabindex="0"><td>${esc(c.colonia)} · ${esc(c.mun)}</td><td class="n">${c.n}</td><td class="n">${m2f(c.prom)}</td><td class="n">${m2f(c.med)}</td><td class="n">${m2f(c.p25)} – ${m2f(c.p75)}</td></tr>`).join("") || `<tr><td colspan="5" class="vacio">Sin colonias con 3 anuncios o más.</td></tr>`;
