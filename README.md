@@ -1,0 +1,36 @@
+# Tablero de oferta inmobiliaria · ZM Guadalajara · Urbana Solutions
+
+Página web con cinco vistas, réplica del tablero de Power BI de las otras zonas: **Resumen**, **Residencial**,
+**Colonias**, **Terrenos** y **Comercial e industrial**. Filtros de operación (renta/venta), municipio, tipo y
+segmento o clase; tarjetas, barras de promedio y mediana $/m², histograma, dispersión, tabla de colonias y mapa
+de hexágonos con la mediana de $/m².
+
+El servidor guarda la base y solo entrega agregados (conteos, promedios, medianas, P25–P75, hexágonos con 3 o
+más anuncios, colonias con 3 o más) y pares superficie–precio sin identificador ni ubicación para la dispersión.
+
+```
+app/main.py               API (FastAPI) y página, con código de acceso y límite de consultas
+datos/anuncios_zmg.json.gz  base del tablero (sale de scripts/preparar_datos.py)
+datos/base_zmg.json.gz      mapa base (límite, municipios, vías, mancha urbana; INEGI 2020 y OSM)
+static/app.js, app.css    cliente; static/armar_index.py los une con el logo en static/index.html
+```
+
+## Reglas de cálculo
+- $/m² con superficie construida; en terrenos, con superficie de terreno.
+- Outliers: valla superior de Tukey (Q3 + 1.5·IQR) por operación × grupo, aplicada en `limpieza_zm_v2`.
+- Segmentos residenciales por m² construidos: Básica ≤ 60, Media ≤ 120, Media alta ≤ 250, Premium > 250.
+- Clases de terreno: T1 Lote habitacional ≤ 300 m², T2 Lote mediano ≤ 1,000, T3 Predio ≤ 10,000, T4 Macrolote.
+- Municipio según coordenadas (Marco Geoestadístico INEGI 2020), no según lo que dice el portal.
+- Precios de oferta, no de cierre.
+
+## Actualizar
+1. Correr `limpieza_zm_v2_con_GDL.py` y `procesar_marco.py ZMG` con el crudo nuevo.
+2. `python scripts/preparar_datos.py RUTA/02_procesado/zmg_base.gpkg`
+3. Commit y push a `main`: Render vuelve a publicar solo.
+
+## Probar en la PC
+```
+pip install -r requirements.txt
+uvicorn app.main:app --reload
+```
+Sin `CODIGOS_ACCESO` la página queda abierta (solo para pruebas). En Render: `CODIGOS_ACCESO`, `SECRETO`, `HORAS_SESION`.
