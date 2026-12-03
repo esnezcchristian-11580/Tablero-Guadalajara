@@ -169,6 +169,7 @@ def _hexes(d):
 
 
 def _colonias(d):
+    d = d[d.ubic_dudosa == 0]       # anuncios cuya coordenada no corresponde con su colonia: fuera de las cifras por colonia
     g = d.groupby(["colonia", "mun_inegi"]).precio_m2
     t = pd.DataFrame({"n": g.size(), "prom": g.mean(), "med": g.median(), "p25": g.quantile(.25), "p75": g.quantile(.75)}).reset_index()
     t = t[(t.n >= MIN_COLONIA) & (t.colonia != "Sin colonia")].sort_values("med", ascending=False)
@@ -228,7 +229,7 @@ def vista(grupo: str, req: Request, op: str = "venta", mun: str = "", tipo: str 
     sel, d_kpi = None, d
     if col and "|" in col:                      # colonia elegida en la tabla: "colonia|municipio"
         c_, m_ = col.split("|", 1)
-        x = d[(d.colonia == c_) & (d.mun_inegi == m_)]
+        x = d[(d.colonia == c_) & (d.mun_inegi == m_) & (d.ubic_dudosa == 0)]
         if len(x):
             sel, d_kpi = {"colonia": c_, "mun": m_,
                           "hexes": [[[round(a, 5), round(o, 5)] for a, o in h3.cell_to_boundary(c)] for c in x.h3.unique()]}, x
@@ -238,4 +239,4 @@ def vista(grupo: str, req: Request, op: str = "venta", mun: str = "", tipo: str 
             "histograma": _histograma(d),
             "dispersion": [[round(a, 1), int(b), t] for a, b, t in zip(d.m2, d.precio, d.tipo_propiedad)],
             "hexes": _hexes(d), "colonias": cols,
-            "colonias_total": _stats(d[d.set_index(["colonia", "mun_inegi"]).index.isin([(c["colonia"], c["mun"]) for c in cols])])}
+            "colonias_total": _stats(d[(d.ubic_dudosa == 0) & d.set_index(["colonia", "mun_inegi"]).index.isin([(c["colonia"], c["mun"]) for c in cols])])}

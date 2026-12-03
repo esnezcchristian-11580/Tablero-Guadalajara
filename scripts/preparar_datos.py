@@ -9,7 +9,7 @@ Reglas (las mismas de los tableros de Toluca, Querétaro y Mérida):
   - outliers: valla superior de Tukey (Q3 + 1.5·IQR) por operación × grupo, ya aplicada en limpieza_zm_v2
   - segmentos residenciales por m² construidos: Básica ≤60, Media ≤120, Media alta ≤250, Premium >250
   - clases de terreno por m² de terreno: T1 Lote habitacional ≤300, T2 Lote mediano ≤1,000, T3 Predio ≤10,000, T4 Macrolote
-Depuración adicional para el tablero (03/12/2026), sobre lo que ya hizo limpieza_zm_v2:
+Depuración (en limpieza_zm_v2_con_GDL.py desde el 03/12/2026; este script ya no filtra):
   1. superficies imposibles: residencial 30–2,000 m² construidos; terreno 60 m² a 2,000 ha; comercial e industrial 15–100,000 m²
   2. anuncios repetidos: mismo tipo, operación, colonia, precio y m² (el mismo inmueble publicado varias veces) -> uno
   3. precios atípicamente bajos: valla inferior de Tukey sobre el logaritmo del $/m², por operación × grupo
@@ -31,20 +31,13 @@ p["clase"] = np.where(p.grupo == "terreno",
 p["m2"] = p.superficie_ref_m2.astype(float)
 p.loc[p.tipo_propiedad == "casa con uso de suelo", "tipo_propiedad"] = "casa"   # se cuenta como casa
 p["colonia"] = p.colonia.fillna("").str.strip().str.title().replace("", "Sin colonia")
-n0, rep = len(p), {}
-LIM = {"residencial": (30, 2000), "terreno": (60, 20_000_000), "comind": (15, 100_000), "otros": (0, np.inf)}
-ok = p.apply(lambda r: LIM[r.grupo][0] <= r.m2 <= LIM[r.grupo][1], axis=1)
-rep["superficie imposible"] = int((~ok).sum()); p = p[ok]
-dup = p.duplicated(["operacion", "tipo_propiedad", "colonia", "precio", "m2"])
-rep["anuncio repetido"] = int(dup.sum()); p = p[~dup]
-lp = np.log(p.precio_m2)
-q1 = lp.groupby([p.operacion, p.grupo]).transform(lambda s: s.quantile(.25))
-q3 = lp.groupby([p.operacion, p.grupo]).transform(lambda s: s.quantile(.75))
-bajo = (lp < q1 - 1.5 * (q3 - q1)) & (p.grupo != "otros")
-rep["$/m² atípicamente bajo"] = int(bajo.sum()); p = p[~bajo].copy()
-print("depuración del tablero:", rep, f"{n0} -> {len(p)}")
+if "ubic_dudosa" not in p.columns:
+    raise SystemExit("La base no trae la verificación de coordenadas: corre limpieza_zm_v2_con_GDL.py (versión 03/12/2026).")
+rep = {"coordenada dudosa para su colonia (marcados)": int(p.ubic_dudosa.sum())}
+print("base del tablero:", len(p), rep)
 p["h3"] = [h3.latlng_to_cell(a, b, 8) for a, b in zip(p.latitud.astype(float), p.longitud.astype(float))]
-cols = ["operacion", "grupo", "tipo_propiedad", "mun_inegi", "colonia", "precio", "precio_m2", "m2", "segmento", "clase", "h3"]
+p["ubic_dudosa"] = p.ubic_dudosa.fillna(0).astype(int)
+cols = ["operacion", "grupo", "tipo_propiedad", "mun_inegi", "colonia", "precio", "precio_m2", "m2", "segmento", "clase", "h3", "ubic_dudosa"]
 out = {c: [None if (isinstance(v, float) and np.isnan(v)) else v for v in p[c].tolist()] for c in cols}
 out["precio"] = [round(float(x)) for x in p.precio]
 out["precio_m2"] = [round(float(x), 1) for x in p.precio_m2]
