@@ -274,6 +274,17 @@ function bindComun() {
   }));
   document.querySelectorAll("[data-limpia]").forEach(b => b.addEventListener("click", () => { F[pg.grupo][b.dataset.limpia].clear(); recargar(); }));
 }
+// Las cifras de las tarjetas se achican solo lo necesario para caber completas (nunca se cortan, en cualquier ancho)
+function ajustarKpis() {
+  document.querySelectorAll(".kpi .v:not(.trunc)").forEach(v => {
+    v.style.fontSize = ""; const p = v.parentElement, cs = getComputedStyle(p);
+    const libre = p.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    let fs = parseFloat(getComputedStyle(v).fontSize);
+    while (v.getBoundingClientRect().width > libre && fs > 12) { fs -= 0.5; v.style.fontSize = fs + "px"; }
+  });
+}
+new MutationObserver(ajustarKpis).observe(document.querySelector("#contenido"), { childList: true });
+window.addEventListener("resize", ajustarKpis);
 let corriendo = 0;
 async function recargar() { const n = ++corriendo; try { await pintar(); } catch (e) { if (e.message !== "sesion" && n === corriendo) $("#contenido").innerHTML = `<div class="card"><p class="warn">${esc(e.message)}</p></div>`; } }
 
