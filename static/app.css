@@ -16,6 +16,10 @@ a{color:var(--navy)}
 .brand img{height:52px;width:auto;display:block}
 .brand b{font-family:var(--f-tit);font-weight:700;letter-spacing:.14em;font-size:15px;text-transform:uppercase;display:block}
 .brand span{font-size:12px;color:var(--gclaro)}
+.zona{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.zona select{font-family:var(--f-tit);font-weight:600;font-size:13px;color:var(--navy);background:var(--blanco);border:0;border-radius:6px;padding:4px 26px 4px 8px;cursor:pointer;appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--navy) 50%),linear-gradient(135deg,var(--navy) 50%,transparent 50%);background-position:calc(100% - 13px) 55%,calc(100% - 8px) 55%;background-size:5px 5px;background-repeat:no-repeat}
+.zona select:focus-visible{outline:2px solid var(--g-com);outline-offset:2px}
+.zona select option:disabled{color:var(--acero)}
 nav.tabs{display:flex;gap:2px;margin-left:auto;flex-wrap:wrap}
 .tab{background:transparent;border:0;color:var(--gclaro);font-weight:600;font-size:13px;padding:9px 14px;border-radius:6px;cursor:pointer}
 .tab:hover{background:rgba(255,255,255,.08);color:var(--blanco)}

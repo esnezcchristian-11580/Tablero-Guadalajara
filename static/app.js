@@ -1,4 +1,4 @@
-// Tablero de oferta · ZM Guadalajara · Urbana Solutions. Todo dato llega agregado desde el servidor.
+// Tablero de oferta · Urbana Solutions · selector de zona metropolitana. Todo dato llega agregado desde el servidor.
 (() => {
 const $ = s => document.querySelector(s);
 const nf = new Intl.NumberFormat("es-MX", { maximumFractionDigits: 0 });
@@ -13,7 +13,7 @@ const cap = s => String(s).charAt(0).toUpperCase() + String(s).slice(1);
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 
 const PAGINAS = {
-  resumen: { tab: "Resumen", titulo: "ZM Guadalajara", sub: "Oferta publicada" },
+  resumen: { tab: "Resumen", titulo: "ZM", sub: "Oferta publicada" },   // el título se completa con la zona elegida
   residencial: { tab: "Habitacional", grupo: "residencial", titulo: "Habitacional ¿Cuánto vale y por qué?", sub: "Casa, casa en condominio y departamentos", cat: "Segmento" },
   colonias: { tab: "Colonias", grupo: "residencial", titulo: "Colonias ¿Cuánto en la zona?", sub: "Casa, casa en condominio y departamentos", cat: "Segmento" },
   terreno: { tab: "Terrenos", grupo: "terreno", titulo: "Terrenos", sub: "Terrenos, terrenos comerciales e industriales", cat: "Clase" },
@@ -21,8 +21,9 @@ const PAGINAS = {
 };
 const F = {};   // filtros por grupo
 for (const g of ["residencial", "terreno", "comind"]) F[g] = { mun: new Set(), tipo: new Set(), cat: new Set() };
-let S = { p: "resumen", op: "venta", meta: null, base: null, col: null };   // col: "colonia|municipio" elegida en la tabla
+let S = { p: "resumen", op: "venta", zona: null, zonas: [], meta: null, base: null, col: null };   // col: "colonia|municipio" elegida en la tabla
 try { const p = localStorage.getItem("tg-p"); if (PAGINAS[p]) S.p = p; } catch (e) {}
+const conZona = path => path + (path.includes("?") ? "&" : "?") + "zona=" + encodeURIComponent(S.zona);
 
 async function api(path) {
   const r = await fetch(path, { credentials: "same-origin" });
@@ -210,8 +211,8 @@ async function pintar() {
   document.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-current", b.dataset.p === S.p ? "page" : "false"));
   try { localStorage.setItem("tg-p", S.p); } catch (e) {}
   if (S.p === "resumen") {
-    const r = await api(`/api/resumen?op=${S.op}`);
-    cont.innerHTML = encabezado({ titulo: pg.titulo, sub: pg.sub }, segOp()) +
+    const r = await api(conZona(`/api/resumen?op=${S.op}`));
+    cont.innerHTML = encabezado({ titulo: `ZM ${S.meta.nombre}`, sub: pg.sub }, segOp()) +
       `<div class="kpis">${kpi("Anuncios analizados", nf.format(r.total))}${kpi("En venta", nf.format(r.venta))}${kpi("En renta", nf.format(r.renta))}${kpi("Municipios", r.municipios)}</div>
       <div class="grid g3" style="margin-bottom:16px">${r.grupos.map(g => `<div class="card bloque"><h2>${esc(g.nombre)} · ${nf.format(g.n)}</h2>${g.n ? `<dl>
         <div><dt>Promedio $/m²</dt><dd>${m2f(g.prom_m2)}</dd></div><div><dt>Mediana $/m²</dt><dd>${m2f(g.med_m2)}</dd></div>
@@ -222,7 +223,7 @@ async function pintar() {
     bindComun(); dibujarMapa("mapa", r.hexes, "Mediana $/m²"); return;
   }
   const f = F[pg.grupo], q = new URLSearchParams({ op: S.op, mun: [...f.mun].join("|"), tipo: [...f.tipo].join("|"), cat: [...f.cat].join("|"), col: S.p === "colonias" && S.col ? S.col : "" });
-  const r = await api(`/api/vista/${pg.grupo}?` + q), k = r.kpi, o = r.opciones;
+  const r = await api(conZona(`/api/vista/${pg.grupo}?` + q)), k = r.kpi, o = r.opciones;
   const filtros = segOp() + slicer("Municipio", "mun", o.municipios, f.mun) + slicer("Tipo", "tipo", o.tipos.map(cap), new Set([...f.tipo].map(cap))) + (pg.cat ? slicer(pg.cat, "cat", o.categorias, f.cat) : "");
   const kpis = `<div class="kpis">${S.p === "colonias" ? (r.seleccion ? kpi("Colonia", esc(r.seleccion.colonia), `${esc(r.seleccion.mun)} · ${nf.format(k.n)} anuncios`, true) : kpi("Colonias", nf.format(r.colonias_n), "con 3 anuncios o más")) : kpi("Anuncios", nf.format(k.n))}${kpi("Promedio por m²", m2f(k.prom_m2))}${kpi("Mediana por m²", m2f(k.med_m2))}${kpi2("Tamaño m²", supf(k.prom_sup), supf(k.med_sup))}${kpi("Precio mediano", mill(k.med_precio))}${kpi("Rango P25–P75", k.n ? `${m2f(k.p25_m2)} – ${m2f(k.p75_m2)}` : "—", "$/m²")}</div>`;
   if (S.p === "colonias") {
@@ -276,10 +277,28 @@ function bindComun() {
 let corriendo = 0;
 async function recargar() { const n = ++corriendo; try { await pintar(); } catch (e) { if (e.message !== "sesion" && n === corriendo) $("#contenido").innerHTML = `<div class="card"><p class="warn">${esc(e.message)}</p></div>`; } }
 
+async function cargarZona() {
+  [S.meta, S.base] = await Promise.all([api(conZona("/api/meta")), api(conZona("/api/base"))]);
+  try { localStorage.setItem("tg-zona", S.zona); } catch (e) {}
+}
+async function cambiarZona(z) {                 // cada zona se analiza por separado: al cambiar se limpian filtros y colonia
+  if (z === S.zona) return;
+  S.zona = z; S.col = null; busca = ""; for (const g in F) for (const k in F[g]) F[g][k].clear();
+  $("#contenido").innerHTML = `<p class="vacio">Cargando…</p>`;
+  try { await cargarZona(); } catch (e) { if (e.message !== "sesion") $("#contenido").innerHTML = `<div class="card"><p class="warn">${esc(e.message)}</p></div>`; return; }
+  recargar();
+}
 let iniciado = false;
 async function iniciar() {
   if (iniciado) return; iniciado = true;
-  [S.meta, S.base] = await Promise.all([api("/api/meta"), api("/api/base")]);
+  const z = await api("/api/zonas"); S.zonas = z.zonas;
+  let guardada = null; try { guardada = localStorage.getItem("tg-zona"); } catch (e) {}
+  S.zona = S.zonas.some(x => x.k === guardada && x.disponible) ? guardada : z.inicial;
+  const sel = $("#sel-zona");
+  sel.innerHTML = S.zonas.map(x => `<option value="${esc(x.k)}"${x.disponible ? "" : " disabled"}>${esc(x.nombre)}${x.disponible ? "" : " (sin datos)"}</option>`).join("");
+  sel.value = S.zona;
+  sel.addEventListener("change", async () => { await cambiarZona(sel.value); });
+  await cargarZona();
   $("#tabs").innerHTML = Object.entries(PAGINAS).map(([k, p]) => `<button class="tab" data-p="${k}">${p.tab}</button>`).join("");
   document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => { S.p = b.dataset.p; recargar(); }));
   recargar();

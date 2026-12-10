@@ -1,4 +1,8 @@
-# Tablero de oferta inmobiliaria · ZM Guadalajara · Urbana Solutions
+# Tablero de oferta inmobiliaria · Urbana Solutions
+
+Un solo despliegue para cuatro zonas metropolitanas: **Guadalajara, Valle de Toluca, Querétaro y Mérida**. El encabezado dice
+"Zona Metropolitana de" y un desplegable elige la zona. Cada zona se carga y se calcula por separado (nunca se juntan);
+al cambiar de zona se limpian los filtros. Una zona sin archivo de anuncios aparece como "sin datos" y no se puede elegir.
 
 Página web con cinco vistas, réplica del tablero de Power BI de las otras zonas: **Resumen**, **Habitacional**,
 **Colonias**, **Terrenos** y **Comercial e industrial**. Filtros de operación (renta/venta), municipio, tipo y
@@ -10,8 +14,9 @@ más anuncios, colonias con 3 o más) y pares superficie–precio sin identifica
 
 ```
 app/main.py               API (FastAPI) y página, con código de acceso y límite de consultas
-datos/anuncios_zmg.json.gz  base del tablero (sale de scripts/preparar_datos.py)
-datos/base_zmg.json.gz      mapa base (límite, municipios, vías, mancha urbana; INEGI 2020 y OSM)
+datos/anuncios_<zona>.json.gz  base del tablero por zona (sale de scripts/preparar_datos.py)
+datos/base_<zona>.json.gz      mapa base por zona (límite, municipios, vías, mancha urbana; INEGI 2020 y OSM)
+                              zonas: zmg, zmvt, zmq, zmm
 static/app.js, app.css    cliente; static/armar_index.py los une con el logo en static/index.html
 ```
 
@@ -28,8 +33,8 @@ static/app.js, app.css    cliente; static/armar_index.py los une con el logo en 
 - Precios de oferta, no de cierre.
 
 ## Actualizar
-1. Correr `limpieza_zm_v2_con_GDL.py` y `procesar_marco.py ZMG` con el crudo nuevo.
-2. `python scripts/preparar_datos.py RUTA/02_procesado/zmg_base.gpkg`
+1. Correr `limpieza_zm_v2_con_GDL.py` y `procesar_marco.py <ZONA>` con el crudo nuevo.
+2. `python scripts/preparar_datos.py RUTA/02_procesado/<zona>_base.gpkg` (una vez por zona: zmg, zmvt, zmq, zmm)
 3. Commit y push a `main`: Render vuelve a publicar solo.
 
 ## Probar en la PC

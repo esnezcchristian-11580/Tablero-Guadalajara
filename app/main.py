@@ -1,4 +1,4 @@
-"""Tablero de oferta inmobiliaria · ZM Guadalajara · Urbana Solutions.
+"""Tablero de oferta inmobiliaria · Urbana Solutions · ZM Guadalajara, Valle de Toluca, Querétaro y Mérida.
 
 El navegador solo recibe agregados (conteos, promedios, medianas, percentiles, histogramas, hexágonos con 3 o más
 anuncios) y, para la dispersión, pares superficie–precio sin identificador ni ubicación. La base de anuncios se queda
@@ -25,21 +25,43 @@ HORAS = float(os.environ.get("HORAS_SESION", "12"))
 MIN_HEX = 3          # anuncios mínimos para pintar un hexágono (criterio de 3 comparables)
 MIN_COLONIA = 3      # anuncios mínimos para listar una colonia
 
-with gzip.open(RAIZ / "datos" / "anuncios_zmg.json.gz", "rt", encoding="utf-8") as f:
-    _J = json.load(f)
-META = _J["meta"]
-DF = pd.DataFrame(_J["a"])
-# "Casa con uso de suelo" se cuenta como casa (decisión 03/12/2026: son pocas y no forman un submercado propio)
-DF.loc[DF.tipo_propiedad == "casa con uso de suelo", "tipo_propiedad"] = "casa"
-with gzip.open(RAIZ / "datos" / "base_zmg.json.gz", "rt", encoding="utf-8") as f:
-    BASE = json.load(f)
-
+# Zonas metropolitanas del tablero, en el orden del selector. Cada una se calcula por separado (nunca se juntan):
+# datos/anuncios_<zona>.json.gz sale de scripts/preparar_datos.py y datos/base_<zona>.json.gz es su mapa base.
+# Una zona sin archivo de anuncios aparece en el selector como "sin datos" y no se puede elegir.
+NOMBRES = {"zmg": "Guadalajara", "zmvt": "Valle de Toluca", "zmq": "Querétaro", "zmm": "Mérida"}
 GRUPOS = {"residencial": "Habitacional", "terreno": "Terreno", "comind": "Comercial e industrial"}
 ORDEN_CAT = {"residencial": ["Básica", "Media", "Media alta", "Premium"],
              "terreno": ["T1 Lote habitacional", "T2 Lote mediano", "T3 Predio", "T4 Macrolote"]}
-MUNICIPIOS = DF.groupby("mun_inegi").size().sort_values(ascending=False).index.tolist()
 
-app = FastAPI(title="Tablero ZM Guadalajara", docs_url=None, redoc_url=None, openapi_url=None)
+
+def _cargar(z):
+    fa, fb = RAIZ / "datos" / f"anuncios_{z}.json.gz", RAIZ / "datos" / f"base_{z}.json.gz"
+    if not (fa.exists() and fb.exists()):
+        return None
+    with gzip.open(fa, "rt", encoding="utf-8") as f:
+        j = json.load(f)
+    df = pd.DataFrame(j["a"])
+    # "Casa con uso de suelo" se cuenta como casa (decisión 03/12/2026: son pocas y no forman un submercado propio)
+    df.loc[df.tipo_propiedad == "casa con uso de suelo", "tipo_propiedad"] = "casa"
+    with gzip.open(fb, "rt", encoding="utf-8") as f:
+        base = json.load(f)
+    return {"meta": j["meta"], "df": df, "base": base,
+            "municipios": df.groupby("mun_inegi").size().sort_values(ascending=False).index.tolist()}
+
+
+ZONAS = {z: d for z in NOMBRES if (d := _cargar(z)) is not None}
+if not ZONAS:
+    raise SystemExit("No hay ninguna zona con datos en datos/ (anuncios_<zona>.json.gz y base_<zona>.json.gz).")
+ZONA_INICIAL = next(iter(ZONAS))
+
+
+def _zona(z):
+    if z not in ZONAS:
+        raise HTTPException(404, "Zona sin datos.")
+    return ZONAS[z]
+
+
+app = FastAPI(title="Tablero de oferta inmobiliaria", docs_url=None, redoc_url=None, openapi_url=None)
 
 
 # ---------------------------------------------------------------- sesión y límites
@@ -182,21 +204,31 @@ def _lista(s):
 
 
 # ---------------------------------------------------------------- vistas
-@app.get("/api/meta")
-def meta(req: Request):
+@app.get("/api/zonas")
+def zonas(req: Request):
     _guard(req)
-    return {"fechas": [META["fecha_min"], META["fecha_max"]], "municipios": MUNICIPIOS, "bbox": BASE["bbox"]}
+    return {"zonas": [{"k": z, "nombre": n, "disponible": z in ZONAS} for z, n in NOMBRES.items()], "inicial": ZONA_INICIAL}
+
+
+@app.get("/api/meta")
+def meta(req: Request, zona: str = ZONA_INICIAL):
+    _guard(req)
+    Z = _zona(zona)
+    return {"zona": zona, "nombre": NOMBRES[zona], "fechas": [Z["meta"]["fecha_min"], Z["meta"]["fecha_max"]],
+            "municipios": Z["municipios"], "bbox": Z["base"]["bbox"]}
 
 
 @app.get("/api/base")
-def base(req: Request):
+def base(req: Request, zona: str = ZONA_INICIAL):
     _guard(req)
-    return JSONResponse(BASE, headers={"Cache-Control": "private, max-age=86400"})
+    return JSONResponse(_zona(zona)["base"], headers={"Cache-Control": "private, max-age=86400"})
 
 
 @app.get("/api/resumen")
-def resumen(req: Request, op: str = "venta"):
+def resumen(req: Request, op: str = "venta", zona: str = ZONA_INICIAL):
     _guard(req)
+    Z = _zona(zona)
+    DF, MUNICIPIOS = Z["df"], Z["municipios"]
     d = DF[DF.operacion == op]
     comp = []
     for m in MUNICIPIOS:
@@ -209,10 +241,13 @@ def resumen(req: Request, op: str = "venta"):
 
 
 @app.get("/api/vista/{grupo}")
-def vista(grupo: str, req: Request, op: str = "venta", mun: str = "", tipo: str = "", cat: str = "", col: str = ""):
+def vista(grupo: str, req: Request, op: str = "venta", mun: str = "", tipo: str = "", cat: str = "", col: str = "",
+          zona: str = ZONA_INICIAL):
     _guard(req)
     if grupo not in GRUPOS:
         raise HTTPException(404, "Vista no disponible.")
+    Z = _zona(zona)
+    DF, MUNICIPIOS = Z["df"], Z["municipios"]
     base_g = DF[(DF.grupo == grupo) & (DF.operacion == op)]
     col_cat = "segmento" if grupo == "residencial" else "clase" if grupo == "terreno" else None
     opciones = {"municipios": [m for m in MUNICIPIOS if m in set(base_g.mun_inegi)],
