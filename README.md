@@ -35,6 +35,10 @@ static/app.js, app.css    cliente; static/armar_index.py los une con el logo en 
 ## Actualizar
 1. Correr `limpieza_zm_v2_con_GDL.py` y `procesar_marco.py <ZONA>` con el crudo nuevo.
 2. `python scripts/preparar_datos.py RUTA/02_procesado/<zona>_base.gpkg` (una vez por zona: zmg, zmvt, zmq, zmm)
+   - Valle de Toluca, Querétaro y Mérida (10/12/2026): sin el Marco Geoestadístico de esos estados a la mano, el
+     municipio se asigna con `python scripts/municipios_desde_mapa.py ZONA datos/base_<zona>.json.gz Dashboard_ZM_X.xlsx SALIDA`,
+     que usa los límites municipales INEGI 2020 del mapa base (simplificados ~30 m). Probado en Guadalajara contra el
+     Marco completo: coincide en 3,275 de 3,278 anuncios. Las reglas de limpieza y filtros son las mismas de Guadalajara.
 3. Commit y push a `main`: Render vuelve a publicar solo.
 
 ## Probar en la PC
