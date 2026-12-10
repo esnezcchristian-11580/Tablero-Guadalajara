@@ -43,6 +43,18 @@ def main(zona, base_json, xlsx, salida):
     j = gpd.sjoin(pts, mun[["mun_inegi", "geometry"]], how="left", predicate="within").drop(columns="index_right")
     j = j[~j.index.duplicated()]
     j["mun_inegi"] = j["mun_inegi"].fillna("FUERA_DE_ZONA")
+    # Tolerancia de borde (los límites del mapa base están simplificados): un anuncio que cae a <= 150 m de un municipio
+    # de la zona y cuya ciudad del portal es ese mismo municipio se asigna a él. El resto queda FUERA_DE_ZONA y se retira.
+    import unicodedata
+    nz = lambda t: unicodedata.normalize("NFKD", str(t)).encode("ascii", "ignore").decode().lower().strip()
+    fz = j[j.mun_inegi == "FUERA_DE_ZONA"]
+    if len(fz):
+        mp, fp = mun.to_crs(6372), fz.to_crs(6372)
+        for i, r in fp.iterrows():
+            d = mp.distance(r.geometry); k = d.idxmin()
+            if d.min() <= 150 and nz(r.ciudad) == nz(mp.loc[k, "mun_inegi"]):
+                j.loc[i, "mun_inegi"] = mp.loc[k, "mun_inegi"]; j.loc[i, "mun_corregido"] = 1
+    if "mun_corregido" in j: j["mun_corregido"] = j["mun_corregido"].fillna(0).astype(int)
     for c in j.columns:
         if j[c].dtype == "object" and c != "geometry": j[c] = j[c].astype(str)
     m = (j.grupo.astype(str) == "residencial") & (j.operacion.astype(str) == "venta") & (pd.to_numeric(j.precio, errors="coerce") <= PRECIO_MIN_RES_VENTA)
